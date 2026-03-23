@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>CollegeEdge Pro · Full Roles · Live Chat · Multi-Lang</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, sans-serif; }
+        body { background: #0a0c15; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem; }
+        .app-wrapper { max-width: 1400px; width: 100%; position: relative; z-index: 10; }
+
+        #loginOverlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 20% 30%, #0f172a 0%, #020617 100%);
+            display: flex; align-items: center; justify-content: center; z-index: 1000;
+        }
+        .login-card {
+            background: rgba(15, 25, 45, 0.95); backdrop-filter: blur(20px); max-width: 480px; width: 90%; border-radius: 32px;
+            padding: 2rem 1.8rem; text-align: center; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .login-card h2 { color: #fff; margin-bottom: 0.5rem; font-size: 1.8rem; background: linear-gradient(135deg, #fff, #4a9eff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .login-card .sub { color: #8ba0bc; margin-bottom: 1.5rem; font-size: 0.85rem; }
+        .login-card .input-group { margin-bottom: 1rem; text-align: left; }
+        .login-card label { font-weight: 500; color: #cfdfff; font-size: 0.85rem; display: block; margin-bottom: 5px; }
+        .login-card input, .login-card select {
+            background: rgba(255,255,255,0.08); border-radius: 40px; padding: 12px 18px;
+            border: 1px solid rgba(255,255,255,0.15); width: 100%; font-size: 0.9rem; color: white;
+        }
+        .btn-login { background: linear-gradient(135deg, #2d4b6e, #1a3150); color: white; border: none; padding: 12px; border-radius: 40px; font-weight: 600; width: 100%; font-size: 1rem; cursor: pointer; margin-top: 0.5rem; }
+        .error-message { color: #ff9b9b; font-size: 0.8rem; margin-top: 0.5rem; display: none; }
+        .student-field, .teacher-field, .maintenance-field, .admin-field { transition: 0.2s; }
+        .teacher-field, .maintenance-field, .admin-field { display: none; }
+
+        #mainInterface { display: none; }
+        .main-header { display: flex; justify-content: space-between; align-items: center; background: rgba(15, 25, 45, 0.9); backdrop-filter: blur(15px); padding: 0.6rem 1.5rem; border-radius: 60px; margin-bottom: 1.2rem; flex-wrap: wrap; gap: 10px; }
+        .logo-area { font-weight: 700; font-size: 1.2rem; color: white; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .live-badge { background: rgba(74,255,74,0.2); border-radius: 20px; padding: 2px 8px; font-size: 0.7rem; color: #4aff4a; }
+        .language-selector { background: rgba(0,0,0,0.3); border-radius: 30px; padding: 5px 10px; }
+        .language-selector select { background: transparent; color: white; border: none; cursor: pointer; }
+        .logout-btn { background: rgba(255,80,80,0.15); border: 1px solid rgba(255,120,120,0.3); padding: 5px 18px; border-radius: 30px; color: #ffb5b5; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        
+        .role-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; background: rgba(15, 25, 45, 0.6); padding: 0.6rem 1rem; border-radius: 50px; margin-bottom: 1.2rem; }
+        .role-btn { background: transparent; border: none; padding: 0.5rem 1.2rem; border-radius: 30px; font-weight: 500; color: #cfdfff; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.85rem; transition: 0.2s; }
+        .role-btn.active { background: #1e3f60; color: white; }
+        .role-btn.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+        
+        .panel { display: none; }
+        .panel.active-panel { display: block; }
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1.2rem; margin-top: 1.2rem; }
+        .card { background: rgba(25, 35, 55, 0.75); backdrop-filter: blur(10px); border-radius: 24px; padding: 1.2rem; border: 1px solid rgba(255,255,255,0.05); }
+        .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+        .card-header h3 { font-size: 1.1rem; font-weight: 600; color: white; display: flex; align-items: center; gap: 8px; }
+        
+        .input-group { margin-bottom: 1rem; }
+        label { font-weight: 500; font-size: 0.8rem; color: #b0c6e0; display: block; margin-bottom: 4px; }
+        input, select, textarea { width: 100%; padding: 10px 15px; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; background: rgba(0,0,0,0.3); color: white; font-size: 0.85rem; }
+        .photo-upload { border: 2px dashed rgba(74,158,255,0.4); border-radius: 24px; padding: 0.8rem; text-align: center; cursor: pointer; margin-bottom: 0.5rem; transition: 0.2s; }
+        .mic-btn { background: rgba(74,158,255,0.2); border: 1px solid #4a9eff; border-radius: 30px; padding: 10px; cursor: pointer; display: flex; align-items: center; gap: 8px; color: white; width: 100%; justify-content: center; margin-top: 6px; font-size: 0.85rem; transition: 0.2s; }
+        .mic-btn.recording { background: rgba(255,80,80,0.5); border-color: #ff6b6b; animation: pulseMic 1s infinite; }
+        @keyframes pulseMic { 0%,100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .btn { background: linear-gradient(135deg, #2d4b6e, #1a3150); color: white; padding: 8px 20px; border-radius: 30px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; border: none; font-size: 0.85rem; transition: 0.2s; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(74,158,255,0.3); }
+        .btn-small { padding: 4px 12px; font-size: 0.75rem; }
+        .btn-danger { background: linear-gradient(135deg, #8b3a3a, #5a2a2a); }
+        
+        .badge { background: rgba(255,255,255,0.1); padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; display: inline-block; }
+        .badge.pending { background: rgba(200,150,50,0.3); color: #ffd966; }
+        .badge.reviewing { background: rgba(100,100,200,0.3); color: #b3b3ff; }
+        .badge.process { background: rgba(50,150,200,0.3); color: #9ac9ff; }
+        .badge.solved { background: rgba(50,150,50,0.3); color: #a5d6a5; }
+        
+        .complaint-item { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); margin-bottom: 10px; background: rgba(0,0,0,0.2); border-radius: 16px; transition: 0.2s; }
+        .complaint-title { font-weight: 600; font-size: 0.9rem; color: white; }
+        .complaint-meta { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0; font-size: 0.7rem; color: #8ba0bc; align-items: center; }
+        .complaint-image { margin-top: 8px; border-radius: 12px; overflow: hidden; max-width: 150px; cursor: pointer; }
+        .status-select { background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.2); border-radius: 20px; padding: 4px 10px; font-size: 0.7rem; color: white; cursor: pointer; }
+        .translate-btn { background: rgba(100,100,200,0.3); border: 1px solid #9ac9ff; border-radius: 20px; padding: 3px 10px; font-size: 0.65rem; cursor: pointer; margin-left: 5px; color: white; display: inline-flex; align-items: center; gap: 4px; }
+        
+        .suspended-card { background: rgba(180,70,70,0.15); border-left: 3px solid #ff6b6b; border-radius: 16px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+        .rejoin-btn { background: rgba(50,150,50,0.3); border: 1px solid #6fcf6f; border-radius: 20px; padding: 4px 12px; cursor: pointer; font-size: 0.7rem; color: #c0ffc0; }
+        
+        .suspended-banner { background: rgba(200,50,50,0.3); border: 1px solid #ff8080; border-radius: 40px; padding: 12px 20px; margin-bottom: 20px; color: #ffcaca; text-align: center; font-size: 0.9rem; }
+        
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8rem; margin-bottom: 1rem; }
+        .stat-card { background: rgba(0,0,0,0.3); border-radius: 20px; padding: 0.8rem; text-align: center; transition: 0.2s; }
+        .stat-number { font-size: 1.5rem; font-weight: 700; color: #9ac9ff; }
+        .stat-label { font-size: 0.7rem; color: #8ba0bc; }
+        
+        /* Chat Box Styles */
+        .chat-box { margin-top: 1.2rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; background: rgba(25,35,55,0.5); border-radius: 24px; padding: 1rem; }
+        .chat-messages { max-height: 200px; overflow-y: auto; background: rgba(0,0,0,0.3); border-radius: 16px; padding: 0.8rem; margin-bottom: 0.8rem; }
+        .chat-message { padding: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.8rem; color: #cfdfff; }
+        .chat-author { font-weight: 700; color: #9ac9ff; }
+        .chat-time { font-size: 0.65rem; color: #6f8aa3; margin-left: 8px; }
+        .chat-input-group { display: flex; gap: 8px; }
+        .chat-input { flex: 1; padding: 8px 12px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; font-size: 0.8rem; }
+        
+        .global-comments { margin-top: 1.2rem; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem; background: rgba(25,35,55,0.5); border-radius: 24px; padding: 1rem; }
+        .comments-feed { max-height: 150px; overflow-y: auto; background: rgba(0,0,0,0.2); border-radius: 16px; padding: 0.8rem; margin-bottom: 0.8rem; }
+        .single-comment { padding: 0.5rem; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.8rem; color: #cfdfff; }
+        
+        .image-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 2000; justify-content: center; align-items: center; }
+        .image-modal.active { display: flex; }
+        .close-modal { position: absolute; top: 20px; right: 30px; color: white; font-size: 40px; cursor: pointer; }
+        
+        .no-data-message { text-align: center; padding: 2rem; color: #8ba0bc; font-size: 0.9rem; }
+        .chart-container { min-height: 150px; }
+        .voice-status { font-size: 0.7rem; margin-top: 5px; text-align: center; color: #9ac9ff; }
+        
+        @media (max-width: 768px) { .dashboard-grid { grid-template-columns: 1fr; } .role-btn { padding: 0.4rem 0.8rem; } }
+    </style>
+</head>
+<body>
+    <div class="image-modal" id="imageModal"><span class="close-modal" id="closeModal">&times;</span><div class="modal-content" id="modalContent"></div></div>
+
+    <div id="loginOverlay">
+        <div class="login-card">
+            <h2><i class="fas fa-comments"></i> CollegeEdge Pro</h2>
+            <div class="sub">Admin Access All Roles · Live Chat · Multi-Lang</div>
+            <div class="input-group"><label><i class="fas fa-user"></i> Full Name</label><input type="text" id="loginName" value="Amit"></div>
+            <div class="input-group"><label><i class="fas fa-tag"></i> Role</label>
+                <select id="loginRoleSelect">
+                    <option value="student">Student</option>
+                    <option value="teacher">Teacher</option>
+                    <option value="maintenance">Maintenance Admin</option>
+                    <option value="admin">Super Admin</option>
+                </select>
+            </div>
+            <div class="input-group student-field" id="studentIdField"><label><i class="fas fa-id-card"></i> Login ID (BT24xxxx)</label><input type="text" id="studentId" value="BT24001"></div>
+            <div class="input-group teacher-field" id="teacherPasswordField"><label><i class="fas fa-lock"></i> Teacher Password</label><input type="password" id="teacherPassword" placeholder="teacher@123"></div>
+            <div class="input-group maintenance-field" id="maintenancePasswordField"><label><i class="fas fa-lock"></i> Maintenance Password</label><input type="password" id="maintenancePassword" placeholder="maint@123"></div>
+            <div class="input-group admin-field" id="adminPasswordField"><label><i class="fas fa-lock"></i> Admin Password</label><input type="password" id="adminPassword" placeholder="admin123"></div>
+            <div class="error-message" id="loginError"></div>
+            <button class="btn-login" id="loginBtn"><i class="fas fa-sign-in-alt"></i> Login</button>
+            <div class="info-text" style="color:#6f8aa3; margin-top:0.8rem;">Admin can switch to any role | Teacher can access Student</div>
+        </div>
+    </div>
+
+    <div id="mainInterface" class="app-wrapper">
+        <div class="main-header">
+            <div class="logo-area"><i class="fas fa-comments"></i> CollegeEdge Pro <span class="live-badge"><i class="fas fa-circle"></i> LIVE</span></div>
+            <div class="language-selector"><i class="fas fa-globe"></i> <select id="globalLanguage"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select></div>
+            <div class="logout-btn" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</div>
+        </div>
+
+        <div id="suspensionNotice" class="suspended-banner" style="display: none;">
+            <i class="fas fa-ban"></i> Your account has been suspended for 20 days due to misconduct.
+        </div>
+
+        <div class="role-tabs" id="roleTabsContainer">
+            <button class="role-btn" data-role="student"><i class="fas fa-user-graduate"></i> Student</button>
+            <button class="role-btn" data-role="teacher"><i class="fas fa-chalkboard-user"></i> Teacher</button>
+            <button class="role-btn" data-role="maintenance"><i class="fas fa-tools"></i> Maintenance</button>
+            <button class="role-btn" data-role="admin"><i class="fas fa-shield-hooded"></i> Admin</button>
+        </div>
+
+        <!-- STUDENT PANEL -->
+        <div id="studentPanel" class="panel">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="studentTotal">0</div><div class="stat-label">My Complaints</div></div>
+                <div class="stat-card"><div class="stat-number" id="studentActive">0</div><div class="stat-label">Active</div></div>
+                <div class="stat-card"><div class="stat-number" id="studentResolved">0</div><div class="stat-label">Resolved</div></div>
+            </div>
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-pen"></i> Register Complaint</h3></div>
+                    <div class="input-group"><label>Title</label><input type="text" id="complaintTitle"></div>
+                    <div class="input-group"><label>Category</label>
+                        <select id="complaintCategory"><option value="maintenance">🔧 Maintenance</option><option value="accessories">📚 Accessories</option></select>
+                    </div>
+                    <div class="input-group"><label>Description</label><textarea id="complaintDesc" rows="2"></textarea></div>
+                    <div class="photo-upload" id="photoUploadBox"><i class="fas fa-camera"></i> <span id="uploadText">Attach photo</span><input type="file" id="fileInput" accept="image/*" hidden></div>
+                    <button class="mic-btn" id="micBtn"><i class="fas fa-microphone"></i> Voice Input</button>
+                    <button class="btn btn-block" id="submitComplaintBtn"><i class="fas fa-paper-plane"></i> Submit</button>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-list"></i> My Complaints</h3></div>
+                    <div id="studentComplaintList" style="max-height: 350px; overflow-y: auto;"></div>
+                    <div id="studentChartContainer" class="chart-container" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+            <!-- Chat Box for Student Panel -->
+            <div class="chat-box">
+                <h4><i class="fas fa-comments"></i> Complaint Progress Chat</h4>
+                <div class="chat-messages" id="studentChatMessages"></div>
+                <div class="chat-input-group">
+                    <input type="text" class="chat-input" id="studentChatInput" placeholder="Discuss complaint progress...">
+                    <button class="btn-small btn" id="studentChatSendBtn">Send</button>
+                </div>
+            </div>
+            <div class="global-comments"><h3><i class="fas fa-bullhorn"></i> Announcements</h3><div class="comments-feed" id="globalCommentsFeed"></div></div>
+        </div>
+
+        <!-- TEACHER PANEL -->
+        <div id="teacherPanel" class="panel">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="teacherTotal">0</div><div class="stat-label">Total</div></div>
+                <div class="stat-card"><div class="stat-number" id="teacherPending">0</div><div class="stat-label">Pending</div></div>
+                <div class="stat-card"><div class="stat-number" id="teacherResolved">0</div><div class="stat-label">Resolved</div></div>
+            </div>
+            <div class="card"><div id="teacherChartContainer" class="chart-container"></div></div>
+            <div class="dashboard-grid">
+                <div class="card" style="grid-column: span 2;">
+                    <div class="card-header"><h3><i class="fas fa-clipboard-list"></i> All Complaints</h3></div>
+                    <div id="teacherComplaintList" style="max-height: 350px; overflow-y: auto;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-user-slash"></i> Suspension</h3></div>
+                    <div class="input-group"><input type="text" id="teacherSuspendId" placeholder="Student ID (BT24xxxx)"></div>
+                    <div class="input-group"><input type="text" id="teacherSuspendReason" placeholder="Reason"></div>
+                    <button class="btn-small btn-danger" id="teacherSuspendBtn">Suspend</button>
+                    <div id="teacherSuspendedList" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+            <!-- Chat Box for Teacher Panel -->
+            <div class="chat-box">
+                <h4><i class="fas fa-comments"></i> Complaint Progress Chat</h4>
+                <div class="chat-messages" id="teacherChatMessages"></div>
+                <div class="chat-input-group">
+                    <input type="text" class="chat-input" id="teacherChatInput" placeholder="Discuss complaint progress...">
+                    <button class="btn-small btn" id="teacherChatSendBtn">Send</button>
+                </div>
+            </div>
+            <div class="global-comments"><h3><i class="fas fa-comment"></i> Announcements</h3><div class="comments-feed" id="globalCommentsFeed2"></div>
+                <div style="display:flex; gap:8px;"><input type="text" id="teacherOfficialInput" placeholder="Post announcement..." style="flex:1;"><button class="btn-small btn" id="postTeacherBtn">Post</button></div>
+            </div>
+        </div>
+
+        <!-- MAINTENANCE PANEL -->
+        <div id="maintenancePanel" class="panel">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="maintTotal">0</div><div class="stat-label">Maintenance</div></div>
+                <div class="stat-card"><div class="stat-number" id="maintPending">0</div><div class="stat-label">Pending</div></div>
+                <div class="stat-card"><div class="stat-number" id="maintResolved">0</div><div class="stat-label">Resolved</div></div>
+            </div>
+            <div class="card"><div id="maintChartContainer" class="chart-container"></div></div>
+            <div class="dashboard-grid">
+                <div class="card" style="grid-column: span 2;">
+                    <div class="card-header"><h3><i class="fas fa-tools"></i> Maintenance Complaints</h3></div>
+                    <div id="maintComplaintList" style="max-height: 350px; overflow-y: auto;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-user-slash"></i> Suspension</h3></div>
+                    <div class="input-group"><input type="text" id="maintSuspendId" placeholder="Student ID"></div>
+                    <div class="input-group"><input type="text" id="maintSuspendReason" placeholder="Reason"></div>
+                    <button class="btn-small btn-danger" id="maintSuspendBtn">Suspend</button>
+                    <div id="maintSuspendedList" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+            <div class="chat-box">
+                <h4><i class="fas fa-comments"></i> Complaint Progress Chat</h4>
+                <div class="chat-messages" id="maintChatMessages"></div>
+                <div class="chat-input-group">
+                    <input type="text" class="chat-input" id="maintChatInput" placeholder="Discuss complaint progress...">
+                    <button class="btn-small btn" id="maintChatSendBtn">Send</button>
+                </div>
+            </div>
+            <div class="global-comments"><h3><i class="fas fa-comment"></i> Announcements</h3><div class="comments-feed" id="globalCommentsFeed3"></div>
+                <div style="display:flex; gap:8px;"><input type="text" id="maintOfficialInput" placeholder="Post..." style="flex:1;"><button class="btn-small btn" id="postMaintBtn">Post</button></div>
+            </div>
+        </div>
+
+        <!-- ADMIN PANEL -->
+        <div id="adminPanel" class="panel">
+            <div class="stats-grid">
+                <div class="stat-card"><div class="stat-number" id="adminTotal">0</div><div class="stat-label">Total</div></div>
+                <div class="stat-card"><div class="stat-number" id="adminPending">0</div><div class="stat-label">Pending</div></div>
+                <div class="stat-card"><div class="stat-number" id="adminResolved">0</div><div class="stat-label">Resolved</div></div>
+            </div>
+            <div class="card"><div id="adminChartContainer" class="chart-container"></div></div>
+            <div class="dashboard-grid">
+                <div class="card" style="grid-column: span 2;">
+                    <div class="card-header"><h3><i class="fas fa-database"></i> All Complaints</h3></div>
+                    <div id="adminComplaintList" style="max-height: 350px; overflow-y: auto;"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3><i class="fas fa-gavel"></i> Suspension</h3></div>
+                    <div class="input-group"><input type="text" id="adminSuspendId" placeholder="Student ID"></div>
+                    <div class="input-group"><input type="text" id="adminSuspendReason" placeholder="Reason"></div>
+                    <button class="btn-small btn-danger" id="adminSuspendBtn">Suspend</button>
+                    <div id="adminSuspendedList" style="margin-top: 1rem;"></div>
+                </div>
+            </div>
+            <div class="chat-box">
+                <h4><i class="fas fa-comments"></i> Complaint Progress Chat</h4>
+                <div class="chat-messages" id="adminChatMessages"></div>
+                <div class="chat-input-group">
+                    <input type="text" class="chat-input" id="adminChatInput" placeholder="Discuss complaint progress...">
+                    <button class="btn-small btn" id="adminChatSendBtn">Send</button>
+                </div>
+            </div>
+            <div class="global-comments"><h3><i class="fas fa-megaphone"></i> System Announcements</h3><div class="comments-feed" id="globalCommentsFeed4"></div>
+                <div style="display:flex; gap:8px;"><input type="text" id="adminOfficialInput" placeholder="System announcement..." style="flex:1;"><button class="btn-small btn" id="postAdminBtn">Post</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ========== TRANSLATIONS (Instant Language Switch) ==========
+            const translations = {
+                en: { pending: 'Pending', reviewing: 'Reviewing', process: 'In Process', solved: 'Solved', maintenance: 'Maintenance', accessories: 'Accessories' },
+                hi: { pending: 'लंबित', reviewing: 'समीक्षा', process: 'प्रक्रिया में', solved: 'हल', maintenance: 'रखरखाव', accessories: 'स्टेशनरी' },
+                mr: { pending: 'प्रलंबित', reviewing: 'पुनरावलोकन', process: 'प्रक्रियेत', solved: 'सोडवले', maintenance: 'देखभाल', accessories: 'लेखन साहित्य' }
+            };
+            let currentLang = 'en';
+            
+            // ========== DATA STORAGE ==========
+            let complaints = [];
+            let suspendedStudents = [];
+            let globalComments = [{ author: 'System', text: 'Welcome! Use chat to discuss complaint progress.', time: new Date().toLocaleString() }];
+            let chatMessages = []; // Global chat messages for all users
+            
+            let currentUser = { name: 'Amit', role: 'student', id: 'BT24001', fullLabel: 'Amit (BT24001)' };
+            let rolePasswords = { teacher: 'teacher@123', maintenance: 'maint@123', admin: 'admin123' };
+            
+            // Profanity list
+            const profanityList = ['fuck', 'shit', 'asshole', 'bitch', 'mc', 'bc', 'damn', 'hell', 'stupid', 'idiot', 'गांडू', 'चुतिया', 'मादरचोद'];
+            
+            // ========== LOAD/SAVE ==========
+            function formatTime() { return new Date().toLocaleString(); }
+            
+            function saveData() {
+                localStorage.setItem('college_complaints_final3', JSON.stringify(complaints));
+                localStorage.setItem('college_suspended_final3', JSON.stringify(suspendedStudents));
+                localStorage.setItem('college_comments_final3', JSON.stringify(globalComments));
+                localStorage.setItem('college_chat_final3', JSON.stringify(chatMessages));
+            }
+            
+            function loadData() {
+                try {
+                    let saved = localStorage.getItem('college_complaints_final3');
+                    if (saved) complaints = JSON.parse(saved);
+                    let savedSus = localStorage.getItem('college_suspended_final3');
+                    if (savedSus) suspendedStudents = JSON.parse(savedSus);
+                    let savedComments = localStorage.getItem('college_comments_final3');
+                    if (savedComments) globalComments = JSON.parse(savedComments);
+                    let savedChat = localStorage.getItem('college_chat_final3');
+                    if (savedChat) chatMessages = JSON.parse(savedChat);
+                } catch(e) { console.log(e); }
+            }
+            loadData();
+            
+            // ========== HELPER FUNCTIONS ==========
+            function containsProfanity(text) { if (!text) return false; let lower = text.toLowerCase(); return profanityList.some(w => lower.includes(w)); }
+            
+            function isSuspended(studentId) {
+                let now = new Date().toISOString().slice(0,10);
+                let s = suspendedStudents.find(s => s.id === studentId);
+                return s && s.suspendedUntil >= now;
+            }
+            
+            function suspendStudent(studentId, studentName, reason) {
+                if (!studentId.startsWith('BT24')) { alert('Invalid ID'); return false; }
+                let until = new Date(); until.setDate(until.getDate() + 20);
+                suspendedStudents.push({ id: studentId, name: studentName, reason, suspendedUntil: until.toISOString().slice(0,10), time: formatTime() });
+                saveData();
+                renderSuspendedLists();
+                if (currentUser.role === 'student' && currentUser.id === studentId) {
+                    alert('Account suspended for 20 days');
+                    document.getElementById('logoutBtn').click();
+                }
+                return true;
+            }
+            
+            function reinstateStudent(studentId) {
+                suspendedStudents = suspendedStudents.filter(s => s.id !== studentId);
+                saveData();
+                renderSuspendedLists();
+                alert(`Student ${studentId} reinstated.`);
+            }
+            
+            function renderSuspendedLists() {
+                let html = suspendedStudents.length ? suspendedStudents.map(s => `
+                    <div class="suspended-card">
+                        <div><strong>${s.name || s.id}</strong> (${s.id})<br><span style="color:#ffd966;">${s.reason}</span><br><small>Until: ${s.suspendedUntil}</small></div>
+                        <button class="rejoin-btn" onclick="reinstateStudent('${s.id}')">Rejoin</button>
+                    </div>
+                `).join('') : '<p style="padding:0.5rem; color:#8ba0bc;">No suspended students</p>';
+                ['teacherSuspendedList', 'maintSuspendedList', 'adminSuspendedList'].forEach(id => {
+                    let el = document.getElementById(id);
+                    if (el) el.innerHTML = html;
+                });
+            }
+            
+            // ========== CHAT FUNCTIONS ==========
+            function addChatMessage(message, role) {
+                chatMessages.push({ author: currentUser.fullLabel, role: currentUser.role, text: message, time: formatTime() });
+                saveData();
+                renderAllChats();
+            }
+            
+            function renderAllChats() {
+                let html = chatMessages.map(m => `<div class="chat-message"><span class="chat-author">${m.author}</span><span class="chat-time">${m.time}</span><br>${m.text}</div>`).join('');
+                ['studentChatMessages', 'teacherChatMessages', 'maintChatMessages', 'adminChatMessages'].forEach(id => {
+                    let el = document.getElementById(id);
+                    if (el) el.innerHTML = html || '<p>No messages yet. Start a discussion!</p>';
+                });
+            }
+            
+            // ========== VOICE INPUT ==========
+            let recognition, isRecording = false;
+            function initVoice() {
+                if ('webkitSpeechRecognition' in window) {
+                    recognition = new webkitSpeechRecognition();
+                    recognition.lang = 'en-IN';
+                    recognition.onstart = () => { isRecording = true; let btn = document.getElementById('micBtn'); if(btn) { btn.classList.add('recording'); btn.innerHTML = '<i class="fas fa-microphone-slash"></i> Recording...'; } };
+                    recognition.onresult = (e) => { let desc = document.getElementById('complaintDesc'); if(desc) desc.value = e.results[0][0].transcript; stopRecording(); };
+                    recognition.onerror = () => stopRecording();
+                    recognition.onend = () => stopRecording();
+                }
+            }
+            function startRecording() { if(!recognition) { alert('Voice not supported'); return; } recognition.start(); }
+            function stopRecording() { if(recognition && isRecording) recognition.stop(); isRecording = false; let btn = document.getElementById('micBtn'); if(btn) { btn.classList.remove('recording'); btn.innerHTML = '<i class="fas fa-microphone"></i> Voice Input'; } }
+            initVoice();
+            document.getElementById('micBtn')?.addEventListener('click', () => isRecording ? stopRecording() : startRecording());
+            
+            // ========== IMAGE UPLOAD ==========
+            let selectedImage = null;
+            document.getElementById('photoUploadBox')?.addEventListener('click', () => document.getElementById('fileInput').click());
+            document.getElementById('fileInput')?.addEventListener('change', function(e) {
+                let file = e.target.files[0];
+                if(file) {
+                    let reader = new FileReader();
+                    reader.onload = (ev) => {
+                        selectedImage = ev.target.result;
+                        let preview = document.getElementById('imagePreview') || document.createElement('div');
+                        preview.id = 'imagePreview'; preview.innerHTML = `<img src="${selectedImage}" style="max-width:100%; border-radius:12px;">`;
+                        if(!document.getElementById('imagePreview')) document.getElementById('photoUploadBox').after(preview);
+                        document.getElementById('uploadText').innerHTML = `📷 ${file.name}`;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            });
+            
+            // ========== SUBMIT COMPLAINT ==========
+            document.getElementById('submitComplaintBtn')?.addEventListener('click', () => {
+                if(currentUser.role !== 'student') { alert('Only students can file'); return; }
+                if(isSuspended(currentUser.id)) { alert('Account suspended'); return; }
+                let title = document.getElementById('complaintTitle').value.trim();
+                let cat = document.getElementById('complaintCategory').value;
+                let desc = document.getElementById('complaintDesc').value.trim();
+                if(!title) { alert('Enter title'); return; }
+                if(containsProfanity(title) || containsProfanity(desc)) {
+                    suspendStudent(currentUser.id, currentUser.name, 'Profanity');
+                    return;
+                }
+                complaints.push({ id: 'c'+Date.now(), student: currentUser.fullLabel, category: cat, title, description: desc, status: 'pending', imageData: selectedImage, timestamp: formatTime(), studentId: currentUser.id });
+                document.getElementById('complaintTitle').value = ''; document.getElementById('complaintDesc').value = '';
+                selectedImage = null; document.getElementById('imagePreview')?.remove(); document.getElementById('uploadText').innerHTML = 'Attach photo';
+                renderAll(); saveData();
+            });
+            
+            // ========== UPDATE STATUS ==========
+            function updateStatus(complaintId, newStatus) {
+                let c = complaints.find(c => c.id === complaintId);
+                if(c) { c.status = newStatus; renderAll(); saveData(); }
+            }
+            
+            // ========== TRANSLATE COMPLAINT ==========
+            function translateComplaint(complaintId) {
+                let c = complaints.find(c => c.id === complaintId);
+                if(c && c.description) {
+                    let t = c.description;
+                    if(currentLang === 'hi') t = c.description.replace(/fan/gi, 'पंखा').replace(/light/gi, 'दिवा');
+                    else if(currentLang === 'mr') t = c.description.replace(/fan/gi, 'पंखा');
+                    document.getElementById(`desc-${complaintId}`).innerHTML = t + ' <small>(translated)</small>';
+                }
+            }
+            
+            // ========== RENDER COMPLAINT ==========
+            function renderComplaint(c, isStaff = false) {
+                let imgHtml = c.imageData ? `<div class="complaint-image"><img src="${c.imageData}" onclick="openImageModal('${c.imageData}')"></div>` : '';
+                let statusSelect = isStaff ? `<select class="status-select" onchange="updateStatus('${c.id}', this.value)">
+                    <option value="pending" ${c.status === 'pending' ? 'selected' : ''}>${translations[currentLang].pending}</option>
+                    <option value="reviewing" ${c.status === 'reviewing' ? 'selected' : ''}>${translations[currentLang].reviewing}</option>
+                    <option value="process" ${c.status === 'process' ? 'selected' : ''}>${translations[currentLang].process}</option>
+                    <option value="solved" ${c.status === 'solved' ? 'selected' : ''}>${translations[currentLang].solved}</option>
+                </select>` : '';
+                let translateBtn = `<button class="translate-btn" onclick="translateComplaint('${c.id}')"><i class="fas fa-language"></i> Translate</button>`;
+                return `<div class="complaint-item">
+                    <div class="complaint-title">${c.title}</div>
+                    <div class="complaint-meta">
+                        <span class="badge ${c.status}">${translations[currentLang][c.status] || c.status}</span>
+                        <span>📅 ${c.timestamp}</span>
+                        <span>👤 ${c.student}</span>
+                        <span>📋 ${translations[currentLang][c.category] || c.category}</span>
+                        ${translateBtn}
+                    </div>
+                    <div id="desc-${c.id}">${c.description || ''}</div>
+                    ${imgHtml}
+                    ${statusSelect ? `<div style="margin-top:8px;">${statusSelect}</div>` : ''}
+                </div>`;
+            }
+            
+            // ========== RENDER FUNCTIONS ==========
+            function renderStudent() {
+                let myComps = complaints.filter(c => c.studentId === currentUser.id);
+                document.getElementById('studentComplaintList').innerHTML = myComps.map(c => renderComplaint(c, false)).join('') || '<p class="no-data-message">No complaints</p>';
+                document.getElementById('studentTotal').innerText = myComps.length;
+                document.getElementById('studentActive').innerText = myComps.filter(c => c.status !== 'solved').length;
+                document.getElementById('studentResolved').innerText = myComps.filter(c => c.status === 'solved').length;
+                updateCharts();
+            }
+            
+            function renderTeacher() {
+                document.getElementById('teacherComplaintList').innerHTML = complaints.map(c => renderComplaint(c, true)).join('') || '<p class="no-data-message">No complaints</p>';
+                document.getElementById('teacherTotal').innerText = complaints.length;
+                document.getElementById('teacherPending').innerText = complaints.filter(c => c.status !== 'solved').length;
+                document.getElementById('teacherResolved').innerText = complaints.filter(c => c.status === 'solved').length;
+                updateCharts();
+            }
+            
+            function renderMaintenance() {
+                let maintComps = complaints.filter(c => c.category === 'maintenance');
+                document.getElementById('maintComplaintList').innerHTML = maintComps.map(c => renderComplaint(c, true)).join('') || '<p class="no-data-message">No maintenance complaints</p>';
+                document.getElementById('maintTotal').innerText = maintComps.length;
+                document.getElementById('maintPending').innerText = maintComps.filter(c => c.status !== 'solved').length;
+                document.getElementById('maintResolved').innerText = maintComps.filter(c => c.status === 'solved').length;
+                updateCharts();
+            }
+            
+            function renderAdmin() {
+                document.getElementById('adminComplaintList').innerHTML = complaints.map(c => renderComplaint(c, true)).join('') || '<p class="no-data-message">No complaints</p>';
+                document.getElementById('adminTotal').innerText = complaints.length;
+                document.getElementById('adminPending').innerText = complaints.filter(c => c.status !== 'solved').length;
+                document.getElementById('adminResolved').innerText = complaints.filter(c => c.status === 'solved').length;
+                updateCharts();
+            }
+            
+            function updateCharts() {
+                let studentComps = complaints.filter(c => c.studentId === currentUser.id);
+                let sCtx = document.getElementById('studentChartContainer');
+                if(sCtx) sCtx.innerHTML = studentComps.length ? '<canvas id="studentChartCanvas"></canvas>' : '<div class="no-data-message">No data</div>';
+                // Simplified chart - actual Chart.js can be added if needed
+            }
+            
+            function renderGlobalComments() {
+                let html = globalComments.map(c => `<div class="single-comment"><strong>${c.author}</strong> <small>${c.time}</small><br>${c.text}</div>`).join('');
+                document.querySelectorAll('.comments-feed').forEach(f => f.innerHTML = html || '<p>No announcements</p>');
+            }
+            
+            function postAnnouncement(inputId) {
+                let input = document.getElementById(inputId);
+                let text = input.value.trim();
+                if(!text) return;
+                globalComments.unshift({ author: currentUser.fullLabel, text, time: formatTime() });
+                input.value = '';
+                renderGlobalComments();
+                saveData();
+            }
+            
+            document.getElementById('postTeacherBtn')?.addEventListener('click', () => postAnnouncement('teacherOfficialInput'));
+            document.getElementById('postMaintBtn')?.addEventListener('click', () => postAnnouncement('maintOfficialInput'));
+            document.getElementById('postAdminBtn')?.addEventListener('click', () => postAnnouncement('adminOfficialInput'));
+            
+            // ========== CHAT SEND BUTTONS ==========
+            document.getElementById('studentChatSendBtn')?.addEventListener('click', () => { let input = document.getElementById('studentChatInput'); if(input.value.trim()) { addChatMessage(input.value.trim(), 'student'); input.value = ''; } });
+            document.getElementById('teacherChatSendBtn')?.addEventListener('click', () => { let input = document.getElementById('teacherChatInput'); if(input.value.trim()) { addChatMessage(input.value.trim(), 'teacher'); input.value = ''; } });
+            document.getElementById('maintChatSendBtn')?.addEventListener('click', () => { let input = document.getElementById('maintChatInput'); if(input.value.trim()) { addChatMessage(input.value.trim(), 'maintenance'); input.value = ''; } });
+            document.getElementById('adminChatSendBtn')?.addEventListener('click', () => { let input = document.getElementById('adminChatInput'); if(input.value.trim()) { addChatMessage(input.value.trim(), 'admin'); input.value = ''; } });
+            
+            // ========== SUSPEND BUTTONS ==========
+            document.getElementById('teacherSuspendBtn')?.addEventListener('click', () => {
+                let id = document.getElementById('teacherSuspendId').value.trim().toUpperCase();
+                let reason = document.getElementById('teacherSuspendReason').value.trim() || 'Misconduct';
+                if(!id) return;
+                let student = complaints.find(c => c.studentId === id);
+                suspendStudent(id, student ? student.student.split(' (')[0] : id, reason);
+                document.getElementById('teacherSuspendId').value = ''; document.getElementById('teacherSuspendReason').value = '';
+                renderAll();
+            });
+            document.getElementById('maintSuspendBtn')?.addEventListener('click', () => {
+                let id = document.getElementById('maintSuspendId').value.trim().toUpperCase();
+                let reason = document.getElementById('maintSuspendReason').value.trim() || 'Misconduct';
+                if(!id) return;
+                let student = complaints.find(c => c.studentId === id);
+                suspendStudent(id, student ? student.student.split(' (')[0] : id, reason);
+                document.getElementById('maintSuspendId').value = ''; document.getElementById('maintSuspendReason').value = '';
+                renderAll();
+            });
+            document.getElementById('adminSuspendBtn')?.addEventListener('click', () => {
+                let id = document.getElementById('adminSuspendId').value.trim().toUpperCase();
+                let reason = document.getElementById('adminSuspendReason').value.trim() || 'Misconduct';
+                if(!id) return;
+                let student = complaints.find(c => c.studentId === id);
+                suspendStudent(id, student ? student.student.split(' (')[0] : id, reason);
+                document.getElementById('adminSuspendId').value = ''; document.getElementById('adminSuspendReason').value = '';
+                renderAll();
+            });
+            
+            // ========== RENDER ALL ==========
+            function renderAll() {
+                let role = currentUser.role;
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active-panel'));
+                if(role === 'student') { document.getElementById('studentPanel').classList.add('active-panel'); renderStudent(); }
+                else if(role === 'teacher') { document.getElementById('teacherPanel').classList.add('active-panel'); renderTeacher(); }
+                else if(role === 'maintenance') { document.getElementById('maintenancePanel').classList.add('active-panel'); renderMaintenance(); }
+                else { document.getElementById('adminPanel').classList.add('active-panel'); renderAdmin(); }
+                
+                document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+                document.querySelector(`.role-btn[data-role="${role}"]`)?.classList.add('active');
+                
+                if(role === 'student') document.getElementById('suspensionNotice').style.display = isSuspended(currentUser.id) ? 'block' : 'none';
+                renderSuspendedLists();
+                renderGlobalComments();
+                renderAllChats();
+            }
+            
+            // ========== LANGUAGE SWITCH (Instant) ==========
+            document.getElementById('globalLanguage')?.addEventListener('change', function(e) { currentLang = e.target.value; renderAll(); });
+            
+            // ========== LOGIN WITH ROLE ACCESS RULES ==========
+            document.getElementById('loginRoleSelect').addEventListener('change', function() {
+                let role = this.value;
+                document.querySelector('.student-field').style.display = role === 'student' ? 'block' : 'none';
+                document.querySelector('.teacher-field').style.display = role === 'teacher' ? 'block' : 'none';
+                document.querySelector('.maintenance-field').style.display = role === 'maintenance' ? 'block' : 'none';
+                document.querySelector('.admin-field').style.display = role === 'admin' ? 'block' : 'none';
+            });
+            document.getElementById('loginRoleSelect').dispatchEvent(new Event('change'));
+            
+            document.getElementById('loginBtn').addEventListener('click', function() {
+                let name = document.getElementById('loginName').value.trim();
+                let role = document.getElementById('loginRoleSelect').value;
+                let studentId = document.getElementById('studentId').value.trim().toUpperCase();
+                let teacherPw = document.getElementById('teacherPassword').value;
+                let maintPw = document.getElementById('maintenancePassword').value;
+                let adminPw = document.getElementById('adminPassword').value;
+                
+                if(role === 'student') {
+                    if(!studentId.startsWith('BT24')) { document.getElementById('loginError').style.display = 'block'; document.getElementById('loginError').innerText = 'ID must start with BT24'; return; }
+                    if(isSuspended(studentId)) { document.getElementById('loginError').style.display = 'block'; document.getElementById('loginError').innerText = 'Account suspended'; return; }
+                    currentUser = { name, role: 'student', id: studentId, fullLabel: `${name} (${studentId})` };
+                } else if(role === 'teacher') {
+                    if(teacherPw !== 'teacher@123') { document.getElementById('loginError').style.display = 'block'; document.getElementById('loginError').innerText = 'Wrong teacher password'; return; }
+                    currentUser = { name, role: 'teacher', id: 'teacher_' + name, fullLabel: `${name} (Teacher)` };
+                } else if(role === 'maintenance') {
+                    if(maintPw !== 'maint@123') { document.getElementById('loginError').style.display = 'block'; document.getElementById('loginError').innerText = 'Wrong maintenance password'; return; }
+                    currentUser = { name, role: 'maintenance', id: 'maint_admin', fullLabel: `${name} (Maintenance)` };
+                } else {
+                    if(adminPw !== 'admin123') { document.getElementById('loginError').style.display = 'block'; document.getElementById('loginError').innerText = 'Wrong admin password'; return; }
+                    currentUser = { name, role: 'admin', id: 'super_admin', fullLabel: `${name} (Admin)` };
+                }
+                document.getElementById('loginError').style.display = 'none';
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('mainInterface').style.display = 'block';
+                renderAll();
+            });
+            
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                document.getElementById('loginOverlay').style.display = 'flex';
+                document.getElementById('mainInterface').style.display = 'none';
+            });
+            
+            // ========== ROLE SWITCHING (Admin can access all, Teacher can access Student) ==========
+            document.querySelectorAll('.role-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    let target = this.dataset.role;
+                    // Admin can switch to any role
+                    if(currentUser.role === 'admin') {
+                        currentUser.role = target;
+                        renderAll();
+                        return;
+                    }
+                    // Teacher can switch to student role
+                    if(currentUser.role === 'teacher' && target === 'student') {
+                        currentUser.role = target;
+                        renderAll();
+                        return;
+                    }
+                    // Student can only stay as student
+                    if(currentUser.role === 'student' && target === 'student') {
+                        return;
+                    }
+                    // Maintenance can only stay as maintenance
+                    if(currentUser.role === 'maintenance' && target === 'maintenance') {
+                        return;
+                    }
+                    alert('Access denied. Admin can access all roles. Teacher can access Student panel.');
+                });
+            });
+            
+            window.openImageModal = function(src) { document.getElementById('modalContent').innerHTML = `<img src="${src}">`; document.getElementById('imageModal').classList.add('active'); };
+            document.getElementById('closeModal').addEventListener('click', () => document.getElementById('imageModal').classList.remove('active'));
+            window.updateStatus = updateStatus;
+            window.translateComplaint = translateComplaint;
+            window.reinstateStudent = reinstateStudent;
+            
+            renderAll();
+        })();
+    </script>
+</body>
+</html>
